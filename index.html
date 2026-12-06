@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/jpeg" href="/seo-logo.jpeg" />
+  <link rel="apple-touch-icon" href="/seo-logo.jpeg" />
+  <meta name="theme-color" content="#8f3424" />
+  <style>
+    html { background: #f7efe3; color: #38271d; }
+    html.dark { background: #15100d; color: #f3e5d4; }
+    #vraj-startup { display: none; }
+    html.vraj-booting #root { visibility: hidden; }
+    html.vraj-booting #vraj-startup { display: grid; position: fixed; inset: 0; z-index: 99999; place-items: center; background: #f7efe3; }
+    html.dark.vraj-booting #vraj-startup { background: #15100d; }
+    .vraj-startup-spinner { width: 30px; height: 30px; border: 2px solid #8f34242b; border-top-color: #8f3424; border-radius: 50%; animation: vraj-boot-spin .65s linear infinite; }
+    html.dark .vraj-startup-spinner { border-color: #b66d4d38; border-top-color: #b66d4d; }
+    @keyframes vraj-boot-spin { to { transform: rotate(360deg); } }
+    @media(prefers-reduced-motion: reduce) { .vraj-startup-spinner { animation: none; } }
+    #vraj-startup-failed { display: none; text-align: center; padding: 24px; font: 15px system-ui; }
+    html.vraj-boot-failed #vraj-startup-failed { display: block; }
+  </style>
+  <script>
+    (function () {
+      var html = document.documentElement;
+      try {
+        var saved = localStorage.getItem('vraj-theme');
+        var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        html.classList.toggle('dark', dark);
+        html.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (_) {}
+      html.classList.add('vraj-booting');
+      window.__vrajBootTimer = setTimeout(function () {
+        html.classList.remove('vraj-booting');
+        html.classList.add('vraj-boot-failed');
+      }, 12000);
+    })();
+  </script>
+  <!-- SEO:START -->
+  <title>Handcrafted Home &amp; Wall Decor | Vraj Creation India</title>
+  <meta name="description" content="Discover handcrafted home decor, Indian wall art, table decor, resin art and decorative gifts at Vraj Creation India." />
+  <meta name="robots" content="noindex, follow" />
+  <!-- SEO:END -->
+</head>
+<body>
+  <div id="vraj-startup" role="status" aria-label="Loading Vraj Creation"><span class="vraj-startup-spinner" aria-hidden="true"></span></div>
+  <div id="vraj-startup-failed" role="alert">The website is taking longer than expected. <a href="">Retry loading</a></div>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>
