@@ -164,8 +164,6 @@ const SafeGalleryImage = ({
   const [hasError, setHasError] =
     useState(false);
 
-  useEffect(() => setHasError(false), [src]);
-
   if (!src || hasError) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-400 dark:bg-neutral-900 dark:text-neutral-600">
@@ -197,7 +195,6 @@ const GalleryPage = () => {
     products,
     loading: productsLoading,
     error: productsError,
-    refreshProducts,
   } = useProducts();
 
   const [activeTab, setActiveTab] =
@@ -207,7 +204,7 @@ const GalleryPage = () => {
     useState(null);
 
   const [pageReady, setPageReady] =
-    useState(true);
+    useState(false);
 
   const videoRefs = useRef({});
   const hoverTimers = useRef({});
@@ -215,7 +212,7 @@ const GalleryPage = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       setPageReady(true);
-    }, 0);
+    }, 900);
 
     return () => clearTimeout(timer);
   }, []);
@@ -572,7 +569,6 @@ const GalleryPage = () => {
                   <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
                     {productsError}
                   </p>
-              <button type="button" onClick={() => refreshProducts(true)} className="mt-4 rounded-lg bg-[#8f3424] px-5 py-2 text-sm font-semibold text-white">Retry products</button>
                 </div>
               )}
 
@@ -781,9 +777,7 @@ const GalleryPage = () => {
                                   {category}
                                 </p>
 
-                                <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                                  SKU: {sku}
-                                </p>
+                                
                               </div>
                             </article>
                           );

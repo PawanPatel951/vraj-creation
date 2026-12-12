@@ -1,8 +1,5 @@
-import { Link } from "react-router-dom";
-import { productPath } from "../utils/seoConfig";
 import {
   FiCheck,
-  FiPackage,
   FiImage,
   FiGift,
 } from "react-icons/fi";
@@ -202,39 +199,6 @@ const ProductCard = ({ product }) => {
     spinDiscountAmount > 0;
 
   // ==========================================================
-  // LIVE STOCK
-  // ==========================================================
-
-  const rawStock = product.stock;
-
-  const stock = Number(rawStock);
-
-  const hasValidStock =
-    rawStock !== null &&
-    rawStock !== undefined &&
-    rawStock !== "" &&
-    Number.isFinite(stock) &&
-    stock >= 0;
-
-  // ==========================================================
-  // STATUS
-  // ==========================================================
-
-  const isActive =
-    String(
-      product.status || "active"
-    ).toLowerCase() === "active";
-
-  // ==========================================================
-  // OUT OF STOCK
-  // ==========================================================
-
-  const isOutOfStock =
-    !hasValidStock ||
-    stock <= 0 ||
-    !isActive;
-
-  // ==========================================================
   // PRICE FORMAT
   // ==========================================================
 
@@ -287,10 +251,6 @@ Product: ${
         "Handcrafted Product"
       }
 
-SKU: ${
-        sku || "N/A"
-      }
-
 Price: ${
         hasValidPrice
           ? formattedPrice
@@ -339,10 +299,6 @@ Please share more details.`
         ? price
         : null,
 
-    stock:
-      hasValidStock
-        ? stock
-        : null,
   };
 
   // ==========================================================
@@ -437,7 +393,7 @@ Please share more details.`
           <img
             src={image}
             alt={
-              product.imageAlt || product.name ||
+              product.name ||
               "Vraj Creation Product"
             }
             className="
@@ -448,7 +404,7 @@ Please share more details.`
               duration-500
               group-hover:scale-105
             "
-            loading="lazy" decoding="async"
+            loading="lazy"
             onError={
               handleImageError
             }
@@ -668,7 +624,8 @@ Please share more details.`
             dark:text-white
           "
         >
-          {productPath(product) ? <Link to={productPath(product)} className="hover:underline">{product.name || "Handcrafted Product"}</Link> : (product.name || "Handcrafted Product")}
+          {product.name ||
+            "Handcrafted Product"}
         </h3>
 
         {/* DESCRIPTION */}
@@ -688,7 +645,7 @@ Please share more details.`
           </p>
         )}
 
-        {/* PRICE + STOCK */}
+        {/* PRICE */}
 
         <div
           className="
@@ -821,7 +778,6 @@ Please share more details.`
             </span>
           </div>
 
-          {isOutOfStock && <div className="flex items-center gap-1.5 pt-5 text-sm font-medium text-red-500"><FiPackage size={15}/>Out of Stock</div>}
         </div>
 
         {/* ==================================================
@@ -882,40 +838,6 @@ Please share more details.`
             dark:bg-gray-950
           "
         >
-          {/* SKU */}
-
-          <div
-            className="
-              flex
-              items-center
-              justify-between
-              gap-3
-              text-sm
-            "
-          >
-            <span
-              className="
-                text-gray-500
-                dark:text-gray-400
-              "
-            >
-              SKU
-            </span>
-
-            <span
-              className="
-                max-w-[60%]
-                truncate
-                text-right
-                font-semibold
-                text-gray-900
-                dark:text-white
-              "
-            >
-              {sku || "N/A"}
-            </span>
-          </div>
-
           {/* SIZE */}
 
           {product.size && (

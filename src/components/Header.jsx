@@ -801,9 +801,7 @@ export default function Header() {
                                   "Product"}
                               </span>
 
-                              <p className="mt-0.5 text-[9px] font-semibold tracking-wide opacity-50">
-                                SKU: {sku}
-                              </p>
+                              
                             </div>
 
                             <FiArrowUpRight
@@ -1102,9 +1100,7 @@ export default function Header() {
                                 "Unnamed Product"}
                             </span>
 
-                            <span className="text-[8px] font-semibold tracking-wide opacity-50">
-                              SKU: {sku}
-                            </span>
+                            
                           </div>
                         </Link>
                       );

@@ -1,4 +1,3 @@
-import CatalogueImage from "./CatalogueImage";
 import { Link } from "react-router-dom";
 import { FiArrowUpRight } from "react-icons/fi";
 import { useProducts } from "../context/ProductContext";
@@ -322,6 +321,7 @@ export default function CategoriesSection() {
         ===================================================== */}
 
         <div
+          data-aos="fade-up"
           className="mb-16 flex flex-col border-b border-[#e6dfd5] pb-10 md:flex-row md:items-end md:justify-between dark:border-[#221c18]"
         >
           <div>
@@ -348,10 +348,12 @@ export default function CategoriesSection() {
         ===================================================== */}
 
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {liveCategories.map((cat) => (
+          {liveCategories.map((cat, index) => (
             <Link
               key={cat.name}
               to={cat.path}
+              data-aos="fade-up"
+              data-aos-delay={index * 60}
               className="group relative flex flex-col"
             >
               {/* =================================================
@@ -361,12 +363,50 @@ export default function CategoriesSection() {
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#efe8dc] dark:bg-[#14100e]">
 
                 {cat.image ? (
-                  <CatalogueImage
+                  <img
                     src={cat.image}
                     alt={cat.name}
                     loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 filter saturate-[0.9] group-hover:saturate-100"
-                    fallbackClassName="absolute inset-0 flex items-center justify-center bg-[#efe8dc] dark:bg-[#14100e]"
+                    onError={(event) => {
+                      const img =
+                        event.currentTarget;
+
+                      img.style.display = "none";
+
+                      const parent =
+                        img.parentElement;
+
+                      if (
+                        parent &&
+                        !parent.querySelector(
+                          "[data-category-fallback]"
+                        )
+                      ) {
+                        const fallback =
+                          document.createElement(
+                            "div"
+                          );
+
+                        fallback.setAttribute(
+                          "data-category-fallback",
+                          "true"
+                        );
+
+                        fallback.className =
+                          "absolute inset-0 flex items-center justify-center bg-[#efe8dc] dark:bg-[#14100e]";
+
+                        fallback.innerHTML = `
+                          <span class="px-6 text-center text-sm text-[#8c6d53] dark:text-[#b39276]">
+                            Image not available
+                          </span>
+                        `;
+
+                        parent.appendChild(
+                          fallback
+                        );
+                      }
+                    }}
                   />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#efe8dc] dark:bg-[#14100e]">

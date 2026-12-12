@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade } from "swiper/modules";
@@ -6,6 +6,7 @@ import {
   FiArrowRight,
   FiChevronLeft,
   FiChevronRight,
+  FiLoader,
 } from "react-icons/fi";
 
 import "swiper/css";
@@ -14,13 +15,10 @@ import "swiper/css/effect-fade";
 import video1 from "../assets/videos/video1.mp4";
 import video2 from "../assets/videos/video2.mp4";
 import video3 from "../assets/videos/video3.mp4";
-import poster1 from "../assets/videos/poster1.webp";
-import poster2 from "../assets/videos/poster2.webp";
-import poster3 from "../assets/videos/poster3.webp";
 
 const slides = [
   {
-    video: video1, poster: poster1,
+    video: video1,
     tag: "VRAJ CREATION INDIA",
     tagSub: "Handcrafted • Traditional • Unique",
     title: "Where Indian Tradition",
@@ -31,7 +29,7 @@ const slides = [
     btnHref: "/discover",
   },
   {
-    video: video2, poster: poster2,
+    video: video2,
     tag: "BEAUTIFUL SPACES START WITH BEAUTIFUL DETAILS",
     tagSub: "Art • Décor • Craftsmanship",
     title: "Decorate Your Space.",
@@ -42,7 +40,7 @@ const slides = [
     btnHref: "/discover",
   },
   {
-    video: video3, poster: poster3,
+    video: video3,
     tag: "HANDCRAFTED ART",
     tagSub: "Musician Figures • Tea Light Holders",
     title: "Light Up Your Space",
@@ -56,9 +54,54 @@ const slides = [
 
 export default function HeroSlider() {
   const swiperRef = useRef(null);
+  const videoRefs = useRef({});
 
   const [active, setActive] = useState(0);
+  const [heroLoaded, setHeroLoaded] = useState(false);
+  const [loadedVideos, setLoadedVideos] = useState({});
   const [videoErrors, setVideoErrors] = useState({});
+
+  const firstVideoLoaded = loadedVideos[0];
+
+  useEffect(() => {
+    const firstVideo = videoRefs.current[0];
+
+    if (!firstVideo) return;
+
+    const handleLoaded = () => {
+      setLoadedVideos((prev) => ({
+        ...prev,
+        0: true,
+      }));
+
+      setTimeout(() => {
+        setHeroLoaded(true);
+      }, 250);
+    };
+
+    if (firstVideo.readyState >= 3) {
+      handleLoaded();
+    } else {
+      firstVideo.addEventListener(
+        "canplay",
+        handleLoaded
+      );
+    }
+
+    return () => {
+      firstVideo.removeEventListener(
+        "canplay",
+        handleLoaded
+      );
+    };
+  }, []);
+
+  const handleVideoLoaded = (index) => {
+    setLoadedVideos((prev) => ({
+      ...prev,
+      [index]: true,
+    }));
+  };
 
   const handleVideoError = (index) => {
     setVideoErrors((prev) => ({
@@ -66,7 +109,9 @@ export default function HeroSlider() {
       [index]: true,
     }));
 
-
+    if (index === 0) {
+      setHeroLoaded(true);
+    }
   };
 
   return (
@@ -76,12 +121,47 @@ export default function HeroSlider() {
           INITIAL PAGE LOADER
       ===================================================== */}
 
+      {!heroLoaded && (
+        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-[#17110d]">
+          <div className="flex flex-col items-center text-center">
+
+            <div className="relative mb-6 flex h-16 w-16 items-center justify-center">
+              <div className="absolute inset-0 animate-ping rounded-full bg-[#e5b567]/10" />
+
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-[#e5b567]/40 bg-black/30 backdrop-blur-md">
+                <FiLoader
+                  size={25}
+                  className="animate-spin text-[#e5b567]"
+                />
+              </div>
+            </div>
+
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#e5b567]">
+              Vraj Creation
+            </p>
+
+            <p className="mt-2 text-[11px] tracking-[0.15em] text-white/50">
+              Loading handcrafted experience...
+            </p>
+
+            <div className="mt-6 h-1 w-32 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full w-1/2 animate-pulse rounded-full bg-[#e5b567]" />
+            </div>
+
+          </div>
+        </div>
+      )}
+
       {/* =====================================================
           SWIPER
       ===================================================== */}
 
       <div
-        className="h-full w-full"
+        className={`h-full w-full transition-opacity duration-1000 ${
+          heroLoaded
+            ? "opacity-100"
+            : "opacity-0"
+        }`}
       >
         <Swiper
           onSwiper={(swiper) => {
@@ -93,7 +173,7 @@ export default function HeroSlider() {
             crossFade: true,
           }}
           loop={true}
-          speed={300}
+          speed={800}
           autoplay={{
             delay: 6000,
             disableOnInteraction: false,
@@ -114,10 +194,15 @@ export default function HeroSlider() {
                   VIDEO BACKGROUND
               ================================================= */}
 
-              {!videoErrors[index] && active === index ? (
+              {!videoErrors[index] ? (
                 <video
+                  ref={(element) => {
+                    if (element) {
+                      videoRefs.current[index] =
+                        element;
+                    }
+                  }}
                   src={slide.video}
-                  poster={slide.poster}
                   autoPlay
                   muted
                   loop
@@ -126,6 +211,9 @@ export default function HeroSlider() {
                     index === 0
                       ? "auto"
                       : "metadata"
+                  }
+                  onCanPlay={() =>
+                    handleVideoLoaded(index)
                   }
                   onError={() =>
                     handleVideoError(index)
@@ -140,19 +228,32 @@ export default function HeroSlider() {
                     brightness-[0.92]
                     contrast-[1.05]
                     transition-opacity
-                    duration-300
+                    duration-1000
                     ${
-                      "opacity-100"
+                      loadedVideos[index]
+                        ? "opacity-100"
+                        : "opacity-0"
                     }
                   `}
                 />
               ) : (
-                <img src={slide.poster} alt="" className="absolute inset-0 h-full w-full object-cover" loading={index===0?"eager":"lazy"} decoding="async" />
+                <div className="absolute inset-0 bg-gradient-to-br from-[#2b211a] via-[#17110d] to-black" />
               )}
 
               {/* =================================================
                   VIDEO LOADING OVERLAY
               ================================================= */}
+
+              {!loadedVideos[index] &&
+                !videoErrors[index] && (
+                  <div className="absolute inset-0 z-[5] bg-[#17110d]">
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#2b211a] via-[#17110d] to-black" />
+
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-[#e5b567]" />
+                    </div>
+                  </div>
+                )}
 
               {/* =================================================
                   LEFT DARK OVERLAY

@@ -51,8 +51,6 @@ const SafeProductImage = ({
 }) => {
   const [hasError, setHasError] = useState(false);
 
-  useEffect(() => setHasError(false), [src]);
-
   if (!src || hasError) {
     return (
       <div className="flex aspect-[4/3] w-full items-center justify-center bg-[#e7d7c5] text-[#806d5d] dark:bg-[#1d1410] dark:text-[#a99584]">
@@ -81,7 +79,6 @@ const DiscoverPage = () => {
     products,
     loading: productsLoading,
     error: productsError,
-    refreshProducts,
   } = useProducts();
 
   useEffect(() => {
@@ -185,7 +182,6 @@ const DiscoverPage = () => {
             <p className="mt-3 text-sm leading-6 text-[#746355] dark:text-[#bca99a]">
               {productsError}
             </p>
-              <button type="button" onClick={() => refreshProducts(true)} className="mt-4 rounded-lg bg-[#8f3424] px-5 py-2 text-sm font-semibold text-white">Retry products</button>
           </div>
         </main>
 

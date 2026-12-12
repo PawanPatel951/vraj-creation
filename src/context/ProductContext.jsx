@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
@@ -21,9 +20,6 @@ const BACKEND_BASE_URL =
   API_BASE_URL.replace(/\/api\/?$/, "");
 
 const ProductContext = createContext(null);
-const CATALOGUE_CACHE_KEY="vraj-catalogue-cache-v2:"+(import.meta.env.VITE_SHEETS_URL||"local");
-function readCatalogueCache(){try{const x=JSON.parse(sessionStorage.getItem(CATALOGUE_CACHE_KEY)||"null");return x&&Date.now()-x.at<300000&&Array.isArray(x.products)&&Array.isArray(x.collections)&&Array.isArray(x.categories)?x:null;}catch{return null;}}
-
 
 // =====================================================
 // HELPERS
@@ -165,10 +161,6 @@ const normalizeProduct = (product) => {
     size: normalizeText(
       product.size
     ),
-    seoTitle: normalizeText(product.seoTitle),
-    seoDescription: normalizeText(product.seoDescription),
-    slug: normalizeText(product.slug),
-    imageAlt: normalizeText(product.imageAlt),
 
     image: normalizeImageURL(
       product.image
@@ -177,14 +169,6 @@ const normalizeProduct = (product) => {
     sellingPrice,
 
     price: sellingPrice,
-
-    stock: toNumber(
-      product.stock
-    ),
-
-    minimumStock: toNumber(
-      product.minimumStock
-    ),
 
     status:
       normalizeText(
@@ -266,11 +250,6 @@ const normalizeCollection = (
               toNumber(
                 product?.sellingPrice ??
                   product?.price
-              ),
-
-            stock:
-              toNumber(
-                product?.stock
               ),
           }))
           .filter(
@@ -381,49 +360,37 @@ const normalizeCategoryItem = (
 export function ProductProvider({
   children,
 }) {
-  const [initialCache] = useState(readCatalogueCache);
-  const hasCatalogue = useRef(Boolean(initialCache));
-  const requestVersion = useRef(0);
-  const activeRequest = useRef(null);
-  const lastSuccessfulFetch = useRef(0);
   const [products, setProducts] =
-    useState(initialCache?.products||[]);
+    useState([]);
 
   const [
     collections,
     setCollections,
-  ] = useState(initialCache?.collections||[]);
+  ] = useState([]);
 
   const [
     categories,
     setCategories,
-  ] = useState(initialCache?.categories||[]);
+  ] = useState([]);
 
   const [loading, setLoading] =
-    useState(!initialCache);
+    useState(true);
 
   const [error, setError] =
     useState("");
-  const [refreshError, setRefreshError] = useState("");
-  const [catalogueVerified, setCatalogueVerified] = useState(false);
 
   // ===================================================
   // FETCH PRODUCTS
   // ===================================================
 
   const fetchProducts =
-    useCallback((fresh=false) => {
-      if (!fresh && activeRequest.current) return activeRequest.current;
-      const version=++requestVersion.current;
-      const task = (async () => {
+    useCallback(async () => {
       try {
-        if(!hasCatalogue.current) setLoading(true);
+        setLoading(true);
         setError("");
-        setRefreshError("");
 
         const response =
-          await sheetRequest("products",undefined,{fresh});
-        if(version!==requestVersion.current)return;
+          await sheetRequest("products");
 
         // =============================================
         // RATE LIMIT
@@ -443,7 +410,12 @@ export function ProductProvider({
             data?.message ||
             "Too many requests. Please try again later.";
 
-          throw new Error(message);
+          setProducts([]);
+          setCollections([]);
+          setCategories([]);
+          setError(message);
+
+          return;
         }
 
         // =============================================
@@ -491,15 +463,14 @@ export function ProductProvider({
                 data.data
               )
             ? data.data
-            : null;
-        if (!sourceProducts) throw new Error("Invalid catalogue data.");
+            : [];
 
         const liveProducts =
           sourceProducts
             .map(
               normalizeProduct
             )
-            .filter(p => p && String(p.status).toLowerCase() === "active");
+            .filter(Boolean);
 
         // =============================================
         // COLLECTIONS
@@ -655,12 +626,6 @@ export function ProductProvider({
         // SET STATE
         // =============================================
 
-        if(version!==requestVersion.current)return;
-        hasCatalogue.current=true;
-        lastSuccessfulFetch.current=Date.now();
-        setCatalogueVerified(true);
-        setRefreshError("");
-        try{sessionStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({at:Date.now(),products:liveProducts,categories:liveCategories,collections:finalCollections}));}catch{}
         setProducts(
           liveProducts
         );
@@ -673,29 +638,31 @@ export function ProductProvider({
           finalCollections
         );
       } catch (error) {
-        if(version!==requestVersion.current)return;
         console.error(
           "PUBLIC PRODUCTS ERROR:",
           error
         );
 
-        const message = error?.message === "Failed to fetch"
-          ? "Unable to reach Google Sheets. Please try again."
-          : error?.message || "Unable to load products.";
-        if (hasCatalogue.current) {
-          // Keep the last successful catalogue visible when revalidation fails.
-          setRefreshError(message);
-          setError("");
+        setProducts([]);
+        setCategories([]);
+        setCollections([]);
+
+        if (
+          error?.message ===
+          "Failed to fetch"
+        ) {
+          setError(
+            "Backend server is not running. Please start the backend on port 5000."
+          );
         } else {
-          setError(message);
+          setError(
+            error?.message ||
+              "Unable to load products."
+          );
         }
       } finally {
-        if(version===requestVersion.current)setLoading(false);
+        setLoading(false);
       }
-      })();
-      activeRequest.current = task;
-      task.finally(() => { if (activeRequest.current === task) activeRequest.current = null; });
-      return task;
     }, []);
 
   // ===================================================
@@ -704,18 +671,6 @@ export function ProductProvider({
 
   useEffect(() => {
     fetchProducts();
-    const onFocus = () => {
-      if (document.visibilityState === "visible" && Date.now() - lastSuccessfulFetch.current > 30000) fetchProducts();
-    };
-    const onOnline = () => fetchProducts();
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("online", onOnline);
-    document.addEventListener("visibilitychange", onFocus);
-    return () => {
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("online", onOnline);
-      document.removeEventListener("visibilitychange", onFocus);
-    };
   }, [fetchProducts]);
 
   // ===================================================
@@ -867,8 +822,6 @@ export function ProductProvider({
         loading,
 
         error,
-        refreshError,
-        catalogueVerified,
 
         refreshProducts:
           fetchProducts,
@@ -889,8 +842,6 @@ export function ProductProvider({
         collections,
         loading,
         error,
-        refreshError,
-        catalogueVerified,
         fetchProducts,
         getProduct,
         getProductBySKU,

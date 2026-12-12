@@ -6,7 +6,7 @@ import {
   FiImage,
 } from "react-icons/fi";
 import { RiDoubleQuotesL } from "react-icons/ri";
-import myPhoto from "../assets/products/vraj1.webp";
+import myPhoto from "../assets/products/vraj1.png";
 
 const reviews = [
   {

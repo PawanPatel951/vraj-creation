@@ -798,21 +798,7 @@ export default function Gallery() {
                           {item.name}
                         </h3>
 
-                        {sku && (
-                          <p
-                            className="
-                              mt-1
-                              truncate
-                              text-[9px]
-                              font-mono
-                              uppercase
-                              tracking-wider
-                              text-white/70
-                            "
-                          >
-                            SKU: {sku}
-                          </p>
-                        )}
+                        
                       </div>
                     </div>
                   </div>
@@ -1156,21 +1142,7 @@ export default function Gallery() {
                     {activeItem.name}
                   </h3>
 
-                  {getProductSKU(activeItem) && (
-                    <p
-                      className="
-                        mt-2
-                        text-[10px]
-                        font-mono
-                        uppercase
-                        tracking-wider
-                        text-[#b9a592]
-                      "
-                    >
-                      SKU:{" "}
-                      {getProductSKU(activeItem)}
-                    </p>
-                  )}
+                  
                 </div>
 
                 <a

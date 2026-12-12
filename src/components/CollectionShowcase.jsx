@@ -1,6 +1,3 @@
-import CatalogueImage from "./CatalogueImage";
-import { Link as SeoProductLink } from "react-router-dom";
-import { productPath } from "../utils/seoConfig";
 
 import { useState, useEffect, useRef } from "react";
 import {
@@ -12,6 +9,7 @@ import {
   FiLayers,
   FiImage,
 } from "react-icons/fi";
+import AddToCartButton from "./AddToCartButton";
 import { useProducts } from "../context/ProductContext";
 
 // =====================================================
@@ -77,8 +75,6 @@ export default function CollectionShowcase() {
     products,
     loading,
     error,
-    refreshError,
-    refreshProducts,
   } = useProducts();
 
   const [activeItem, setActiveItem] = useState(null);
@@ -514,13 +510,6 @@ export default function CollectionShowcase() {
               >
                 Unable to load products right now.
               </p>
-              <button type="button" onClick={() => refreshProducts(true)} className="mt-4 rounded-lg bg-[#8f3424] px-5 py-2 text-sm font-semibold text-white">Retry products</button>
-            </div>
-          )}
-
-          {refreshError && (
-            <div role="status" className="mb-4 flex flex-wrap items-center gap-3 text-sm text-[#8f3424] dark:text-[#dca34f]">
-              Showing the last loaded products. <button type="button" className="underline" onClick={() => refreshProducts(true)}>Try updating</button>
             </div>
           )}
 
@@ -622,6 +611,10 @@ export default function CollectionShowcase() {
                   return (
                     <div
                       key={productKey}
+                      data-aos="fade-up"
+                      data-aos-delay={
+                        (idx % 4) * 60
+                      }
                       onClick={() =>
                         handleProductClick(item)
                       }
@@ -652,13 +645,13 @@ export default function CollectionShowcase() {
                       ================================================= */}
 
                       {imageUrl ? (
-                        <CatalogueImage
+                        <img
                           src={imageUrl}
                           alt={
-                            item.imageAlt || item.name ||
+                            item.name ||
                             "Vraj Creation Product"
                           }
-                          loading="lazy" decoding="async"
+                          loading="lazy"
                           className="
                             absolute
                             inset-0
@@ -674,7 +667,55 @@ export default function CollectionShowcase() {
                             saturate-[0.9]
                             group-hover:saturate-100
                           "
-                          fallbackClassName="absolute inset-0 flex items-center justify-center bg-[#efe8dc] dark:bg-[#14100e]"
+                          onError={(event) => {
+                            const img =
+                              event.currentTarget;
+
+                            img.style.display =
+                              "none";
+
+                            const parent =
+                              img.parentElement;
+
+                            if (
+                              parent &&
+                              !parent.querySelector(
+                                "[data-showcase-fallback]"
+                              )
+                            ) {
+                              const fallback =
+                                document.createElement(
+                                  "div"
+                                );
+
+                              fallback.setAttribute(
+                                "data-showcase-fallback",
+                                "true"
+                              );
+
+                              fallback.className =
+                                "absolute inset-0 flex items-center justify-center bg-[#efe8dc] dark:bg-[#14100e]";
+
+                              fallback.innerHTML = `
+                                <div class="flex flex-col items-center justify-center gap-3 text-center">
+                                  <span class="flex h-12 w-12 items-center justify-center rounded-full bg-black/5 text-[#8c6d53] dark:bg-white/5 dark:text-[#b39276]">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                      <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                      <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                  </span>
+                                  <span class="px-6 text-center text-sm text-[#8c6d53] dark:text-[#b39276]">
+                                    Image not available
+                                  </span>
+                                </div>
+                              `;
+
+                              parent.appendChild(
+                                fallback
+                              );
+                            }
+                          }}
                         />
                       ) : (
                         <div
@@ -820,7 +861,7 @@ export default function CollectionShowcase() {
                             sm:text-3xl
                           "
                         >
-                          {productPath(item) ? <SeoProductLink to={productPath(item)} onClick={e=>e.stopPropagation()} className="hover:underline">{item.name}</SeoProductLink> : item.name}
+                          {item.name}
                         </h3>
 
                         {/* LIVE PRICE */}
@@ -865,19 +906,7 @@ export default function CollectionShowcase() {
                               </>
                             )}
 
-                          {item.stock !== null && item.stock !== undefined && Number(item.stock) <= 0 && (
-                              <span
-                                className="
-                                  text-[10px]
-                                  font-mono
-                                  uppercase
-                                  tracking-wider
-                                  text-white/70
-                                "
-                              >
-                                Out of stock
-                              </span>
-                            )}
+                          
                         </div>
                       </div>
                     </div>
@@ -1008,7 +1037,7 @@ export default function CollectionShowcase() {
                 }
 
                 return (
-                  <CatalogueImage
+                  <img
                     src={activeImage}
                     alt={
                       activeItem.name ||
@@ -1020,7 +1049,46 @@ export default function CollectionShowcase() {
                       object-cover
                       object-center
                     "
-                    fallbackClassName="flex h-full w-full items-center justify-center bg-[#efe8dc] dark:bg-[#14100e]"
+                    onError={(event) => {
+                      const img =
+                        event.currentTarget;
+
+                      img.style.display =
+                        "none";
+
+                      const parent =
+                        img.parentElement;
+
+                      if (
+                        parent &&
+                        !parent.querySelector(
+                          "[data-lightbox-fallback]"
+                        )
+                      ) {
+                        const fallback =
+                          document.createElement(
+                            "div"
+                          );
+
+                        fallback.setAttribute(
+                          "data-lightbox-fallback",
+                          "true"
+                        );
+
+                        fallback.className =
+                          "flex h-full w-full flex-col items-center justify-center gap-3 text-[#8c6d53] dark:text-[#b39276]";
+
+                        fallback.innerHTML = `
+                          <span class="text-sm">
+                            Image not available
+                          </span>
+                        `;
+
+                        parent.appendChild(
+                          fallback
+                        );
+                      }
+                    }}
                   />
                 );
               })()}
@@ -1056,24 +1124,6 @@ export default function CollectionShowcase() {
               >
                 {activeItem.name}
               </h3>
-
-              {/* SKU */}
-
-              {getProductSKU(activeItem) && (
-                <p
-                  className="
-                    mt-2
-                    text-xs
-                    font-mono
-                    uppercase
-                    tracking-wider
-                    text-[#8c6d53]
-                    dark:text-[#b39276]
-                  "
-                >
-                  SKU: {getProductSKU(activeItem)}
-                </p>
-              )}
 
               {/* PRICE */}
 
@@ -1130,6 +1180,7 @@ export default function CollectionShowcase() {
                 {activeItem.description ||
                   "This exclusive piece is meticulously forged and hand-finished by generational master artisans in Jodhpur, bringing timeless cultural heritage and modern spatial design to your interior."}
               </p>
+              <div className="mt-4"><AddToCartButton product={activeItem}/></div>
             </div>
           </div>
         </div>

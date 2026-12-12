@@ -6,7 +6,6 @@ export default function WallDecorPage() {
     products,
     loading,
     error,
-    refreshProducts,
   } = useProducts();
 
   // =====================================================
@@ -106,7 +105,6 @@ export default function WallDecorPage() {
           >
             {error}
           </p>
-              <button type="button" onClick={() => refreshProducts(true)} className="mt-4 rounded-lg bg-[#8f3424] px-5 py-2 text-sm font-semibold text-white">Retry products</button>
         </div>
       </section>
     );
@@ -151,6 +149,10 @@ export default function WallDecorPage() {
   // DEBUG
   // =====================================================
 
+  console.log(
+    "WALL DECOR - FILTERED PRODUCTS:",
+    wallDecorProducts
+  );
 
   // =====================================================
   // PAGE

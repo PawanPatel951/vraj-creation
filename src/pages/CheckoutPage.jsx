@@ -1,6 +1,5 @@
 import { sheetRequest } from "../services/sheets";
-import {validateCoupon} from "../services/couponApi";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FiArrowLeft,
@@ -21,7 +20,7 @@ import {
   FiX,
   FiExternalLink,
 } from "react-icons/fi";
-import { QRCodeCanvas } from "qrcode.react";
+import { payWithRazorpay, hasPendingPayment, recoverPendingPayment } from "../services/razorpay";
 
 import { useCart } from "../context/CartContext";
 import { useDiscount } from "../context/DiscountContext";
@@ -41,8 +40,7 @@ const VRAJ_SERVER_URL =
 // VRAJ CREATION PAYMENT
 // =====================================================
 
-const VRAJ_UPI_ID = "8824968974@ybl";
-const VRAJ_UPI_NAME = "Vraj Creation";
+
 
 // =====================================================
 // GST CONFIG
@@ -523,17 +521,6 @@ const CheckoutPage = () => {
   // ===================================================
   // PINCODE
   // ===================================================
-  const [couponInput,setCouponInput]=useState("");
-  const [couponBusy,setCouponBusy]=useState(false);
-  const [couponMessage,setCouponMessage]=useState("");
-  async function applyCoupon(){
-    if(couponBusy)return;
-    setCouponMessage("");
-    if(!/^\d{10}$/.test(form.mobile.trim())){setCouponMessage("Enter the mobile number used for Spin & Win first.");return;}
-    if(!couponInput.trim()){setCouponMessage("Enter your coupon code.");return;}
-    setCouponBusy(true);
-    try{const result=await validateCoupon({code:couponInput,mobile:form.mobile.trim()});const saved=discountContext.saveDiscount(result.coupon);if(!saved.success)throw new Error(saved.message);setCouponInput("");setCouponMessage("Coupon applied.");}catch(e){setCouponMessage(e.message);}finally{setCouponBusy(false);}
-  }
 
   const [pincodeData, setPincodeData] =
     useState(null);
@@ -565,10 +552,9 @@ const CheckoutPage = () => {
   // ===================================================
 
   const [paymentMethod, setPaymentMethod] =
-    useState("cod");
+    useState(() => hasPendingPayment() ? "razorpay" : "cod");
 
-  const [upiMethod, setUpiMethod] =
-    useState("upi_id");
+  const submitting = useRef(false);
 
   // ===================================================
   // ORDER
@@ -1236,7 +1222,7 @@ const CheckoutPage = () => {
         );
 
         setShippingError(
-          "Product SKU is missing. Please refresh the cart and try again."
+          "Product details are missing. Please refresh the cart and try again."
         );
 
         return null;
@@ -1331,10 +1317,26 @@ const CheckoutPage = () => {
         // DEBUG
         // ==============================================
 
+        console.log(
+          "===================================="
+        );
 
+        console.log(
+          "SHIPPING REQUEST"
+        );
 
+        console.log(
+          shippingPayload
+        );
 
+        console.log(
+          "Shipping items:",
+          shippingItems
+        );
 
+        console.log(
+          "===================================="
+        );
 
         // ==============================================
         // API
@@ -1346,6 +1348,10 @@ const CheckoutPage = () => {
         const data =
           await response.json();
 
+        console.log(
+          "SHIPPING RESPONSE:",
+          data
+        );
 
         // ==============================================
         // ERROR
@@ -1590,7 +1596,7 @@ const CheckoutPage = () => {
       );
 
       setShippingError(
-        "Product SKU is missing. Please refresh the cart and try again."
+        "Product details are missing. Please refresh the cart and try again."
       );
 
       return;
@@ -1632,29 +1638,7 @@ const CheckoutPage = () => {
   // PAYMENT UPI LINK
   // ===================================================
 
-  const upiUrl =
-    useMemo(() => {
-      const amount =
-        round2(
-          finalOrderAmount
-        );
 
-      return (
-        `upi://pay?` +
-        `pa=${encodeURIComponent(
-          VRAJ_UPI_ID
-        )}` +
-        `&pn=${encodeURIComponent(
-          VRAJ_UPI_NAME
-        )}` +
-        `&am=${encodeURIComponent(
-          amount.toFixed(2)
-        )}` +
-        `&cu=INR`
-      );
-    }, [
-      finalOrderAmount,
-    ]);
 
   // ===================================================
   // FORM VALIDATION
@@ -1743,7 +1727,7 @@ const CheckoutPage = () => {
         invalidSKUItems.length >
         0
       ) {
-        return "Product SKU is missing. Please refresh the cart.";
+        return "Product details are missing. Please refresh the cart.";
       }
 
       if (
@@ -1756,18 +1740,12 @@ const CheckoutPage = () => {
         paymentMethod !==
           "cod" &&
         paymentMethod !==
-          "upi"
+          "razorpay"
       ) {
         return "Please select a payment method.";
       }
 
-      if (
-        paymentMethod ===
-        "upi" &&
-        !upiMethod
-      ) {
-        return "Please select a UPI payment method.";
-      }
+
 
       return "";
     };
@@ -1840,13 +1818,7 @@ const CheckoutPage = () => {
       const paymentValid =
         paymentMethod ===
           "cod" ||
-        (
-          paymentMethod ===
-            "upi" &&
-          Boolean(
-            upiMethod
-          )
-        );
+        paymentMethod === "razorpay";
 
       return (
         fullNameValid &&
@@ -1872,13 +1844,18 @@ const CheckoutPage = () => {
       shippingData,
       shippingLoading,
       paymentMethod,
-      upiMethod,
     ]);
 
   // ===================================================
   // PLACE ORDER
   // ===================================================
 
+  const checkPreviousPayment = async () => {
+    if (submitting.current) return;
+    submitting.current = true; setPlacingOrder(true); setError("");
+    try {const result = await recoverPendingPayment(); if (!result?.order) {setError("Payment not received yet. Complete the original details and tap Pay securely to resume.");return;} sessionStorage.setItem("vraj_order",JSON.stringify(result.order)); clearCart(); clearDiscount(); navigate("/order-success",{replace:true});}
+    catch(e){setError(e.message||"Unable to check payment status.");} finally{submitting.current=false;setPlacingOrder(false);}
+  };
   const placeOrder =
     async () => {
       setError("");
@@ -1890,6 +1867,7 @@ const CheckoutPage = () => {
 
       const validationError =
         validateForm();
+      if (paymentMethod === "cod" && hasPendingPayment()) {setError("An online checkout is pending. Resume or check that payment before placing a COD order.");return;}
 
       if (
         validationError
@@ -1900,9 +1878,9 @@ const CheckoutPage = () => {
         return;
       }
 
-      setPlacingOrder(
-        true
-      );
+      if (submitting.current) return;
+      submitting.current = true;
+      setPlacingOrder(true);
 
       try {
         // ==============================================
@@ -1982,47 +1960,7 @@ const CheckoutPage = () => {
         // PAYMENT
         // ==============================================
 
-        const payment =
-          paymentMethod ===
-          "cod"
-            ? {
-                method:
-                  "cod",
-
-                type:
-                  "cod",
-
-                status:
-                  "pending",
-
-                amount:
-                  finalAmount,
-              }
-            : {
-                method:
-                  "upi",
-
-                type:
-                  upiMethod,
-
-                paymentType:
-                  upiMethod,
-
-                status:
-                  "pending",
-
-                amount:
-                  finalAmount,
-
-                upiId:
-                  VRAJ_UPI_ID,
-
-                upiName:
-                  VRAJ_UPI_NAME,
-
-                upiUrl:
-                  upiUrl,
-              };
+        const payment = { method: paymentMethod, status: "pending", amount: finalAmount };
 
         // ==============================================
         // ORDER PAYLOAD
@@ -2384,20 +2322,33 @@ const CheckoutPage = () => {
         // DEBUG ORDER
         // ==============================================
 
+        console.log(
+          "===================================="
+        );
 
+        console.log(
+          "PLACE ORDER PAYLOAD"
+        );
 
         
 
+        console.log(
+          "FINAL AMOUNT:",
+          finalAmount
+        );
 
+        console.log(
+          "===================================="
+        );
 
         // ==============================================
         // CREATE ORDER
         // ==============================================
 
-        const response = await sheetRequest("order", orderPayload);
-        const data = await response.json();
+        const response = paymentMethod === "cod" ? await sheetRequest("order", orderPayload) : null;
+        const data = response ? await response.json() : await payWithRazorpay(orderPayload);
 
-        if (!response.ok || data?.success !== true || !data?.order?.orderNumber) {
+        if ((response && !response.ok) || data?.success !== true || !data?.order?.orderNumber) {
           throw new Error(data?.message || "Order not confirmed by Google Sheets.");
         }
 
@@ -2547,6 +2498,7 @@ const CheckoutPage = () => {
             "Unable to place order. Please try again."
         );
       } finally {
+        submitting.current = false;
         setPlacingOrder(
           false
         );
@@ -2573,6 +2525,8 @@ const CheckoutPage = () => {
             />
           </div>
 
+          {hasPendingPayment() && <button type="button" disabled={placingOrder} onClick={checkPreviousPayment} className="mb-4 rounded-xl border p-3">Check previous online payment</button>}
+          {error && <p role="alert" className="text-red-700">{error}</p>}
           <h1 className="text-2xl font-bold">
             Your cart is empty
           </h1>
@@ -2648,11 +2602,6 @@ const CheckoutPage = () => {
           </p>
         </div>
 
-        <section className="mb-6 rounded-2xl border border-[#e5d6c4] bg-white p-4 text-[#38271d] dark:border-[#44342a] dark:bg-[#211914] dark:text-[#f3e5d4]">
-          <div className="mb-2 flex items-center gap-2 font-semibold"><FiGift/> Spin & Win coupon</div>
-          {appliedCoupon?<div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm">{appliedCoupon.discount}% OFF · {appliedCoupon.code}<br/><span className="opacity-70">Use the same mobile number at checkout.</span></p><button type="button" onClick={()=>{clearDiscount();setCouponMessage("");}} className="text-sm font-semibold underline">Remove coupon</button></div>:<div className="flex flex-wrap gap-2"><input aria-label="Coupon code" value={couponInput} onChange={e=>setCouponInput(e.target.value.toUpperCase())} placeholder="Enter coupon code" className="min-w-0 flex-1 rounded-lg border border-[#d7c7b5] bg-transparent p-2 text-sm"/><button type="button" onClick={applyCoupon} disabled={couponBusy} className="rounded-lg bg-[#8f3424] px-4 py-2 text-sm font-semibold text-white">{couponBusy?"Checking…":"Apply"}</button></div>}
-          {couponMessage&&<p className="mt-2 text-sm" role="status">{couponMessage}</p>}
-        </section>
         {/* =================================================
             ERROR
         ================================================= */}
@@ -3103,18 +3052,19 @@ const CheckoutPage = () => {
                   </div>
                 </button>
 
+                {hasPendingPayment() && <button type="button" disabled={placingOrder} onClick={checkPreviousPayment} className="w-full rounded-xl border p-3 text-sm font-semibold">Check previous online payment</button>}
                 {/* UPI */}
 
                 <button
                   type="button"
                   onClick={() =>
                     setPaymentMethod(
-                      "upi"
+                      "razorpay"
                     )
                   }
                   className={`w-full rounded-2xl border p-4 text-left transition ${
                     paymentMethod ===
-                    "upi"
+                    "razorpay"
                       ? "border-[#8f3424] bg-[#fff8ef] ring-2 ring-[#8f3424]/10"
                       : "border-[#eadbc8] bg-white hover:border-[#cdb79e]"
                   }`}
@@ -3123,163 +3073,31 @@ const CheckoutPage = () => {
                     <div
                       className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                         paymentMethod ===
-                        "upi"
+                        "razorpay"
                           ? "border-[#8f3424] bg-[#8f3424] text-white"
                           : "border-[#bda58e]"
                       }`}
                     >
                       {paymentMethod ===
-                        "upi" && (
+                        "razorpay" && (
                         <FiCheck size={12} />
                       )}
                     </div>
 
                     <div>
                       <p className="font-semibold">
-                        Prepaid UPI
+                        Online Payment — Razorpay
                       </p>
 
                       <p className="mt-1 text-xs text-[#8b7565]">
-                        Pay using UPI ID or
-                        dynamic QR.
+                        Pay securely using UPI, cards or QR.
                       </p>
                     </div>
                   </div>
                 </button>
 
-                {/* UPI OPTIONS */}
+                {paymentMethod === "razorpay" && <div className="rounded-xl border border-[#eadbc8] bg-[#fffaf2] p-4 text-sm">UPI apps · Debit / Credit cards · UPI QR (where available). Complete your delivery details, then tap Pay securely. Your order is placed automatically after verified payment.</div>}
 
-                {paymentMethod ===
-                  "upi" && (
-                  <div className="ml-0 space-y-3 rounded-2xl border border-[#eadbc8] bg-[#fffaf2] p-4">
-                    {/* UPI ID */}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setUpiMethod(
-                          "upi_id"
-                        )
-                      }
-                      className={`flex w-full items-center justify-between rounded-xl border p-3 text-left ${
-                        upiMethod ===
-                        "upi_id"
-                          ? "border-[#8f3424] bg-white"
-                          : "border-[#eadbc8] bg-white"
-                      }`}
-                    >
-                      <div>
-                        <p className="text-sm font-semibold">
-                          UPI ID
-                        </p>
-
-                        <p className="mt-1 text-xs text-[#8b7565]">
-                          Use the UPI ID to
-                          make payment.
-                        </p>
-
-                        <p className="mt-1 text-xs font-semibold text-[#8f3424]">
-                          {VRAJ_UPI_ID}
-                        </p>
-                      </div>
-
-                      {upiMethod ===
-                        "upi_id" && (
-                        <FiCheck className="text-[#8f3424]" />
-                      )}
-                    </button>
-
-                    {/* QR */}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setUpiMethod(
-                          "qr"
-                        )
-                      }
-                      className={`flex w-full items-center justify-between rounded-xl border p-3 text-left ${
-                        upiMethod ===
-                        "qr"
-                          ? "border-[#8f3424] bg-white"
-                          : "border-[#eadbc8] bg-white"
-                      }`}
-                    >
-                      <div>
-                        <p className="text-sm font-semibold">
-                          Dynamic QR
-                        </p>
-
-                        <p className="mt-1 text-xs text-[#8b7565]">
-                          Scan the QR code and
-                          pay the exact amount.
-                        </p>
-                      </div>
-
-                      {upiMethod ===
-                        "qr" && (
-                        <FiCheck className="text-[#8f3424]" />
-                      )}
-                    </button>
-
-                    {/* UPI DETAILS */}
-
-                    <div className="rounded-xl border border-[#eadbc8] bg-white p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="text-xs text-[#8b7565]">
-                            UPI ID
-                          </p>
-
-                          <p className="mt-1 text-sm font-bold">
-                            {VRAJ_UPI_ID}
-                          </p>
-
-                          <p className="mt-1 text-xs text-[#8b7565]">
-                            {VRAJ_UPI_NAME}
-                          </p>
-                        </div>
-
-                        <a
-                          href={
-                            upiUrl
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#8f3424] px-3 py-2 text-xs font-semibold text-white"
-                        >
-                          Open UPI
-                          <FiExternalLink />
-                        </a>
-                      </div>
-                    </div>
-
-                    {/* QR */}
-
-                    {upiMethod ===
-                      "qr" && (
-                      <div className="flex flex-col items-center rounded-xl border border-[#eadbc8] bg-white p-5">
-                        <QRCodeCanvas
-                          value={
-                            upiUrl
-                          }
-                          size={190}
-                          level="M"
-                          includeMargin
-                        />
-
-                        <p className="mt-4 text-sm font-bold">
-                          {formatPrice(
-                            finalOrderAmount
-                          )}
-                        </p>
-
-                        <p className="mt-1 text-xs text-[#8b7565]">
-                          Scan the QR code and
-                          pay the exact amount.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             </section>
           </div>
@@ -3345,11 +3163,7 @@ const CheckoutPage = () => {
                           {item.name}
                         </p>
 
-                        {item.sku && (
-                          <p className="mt-1 text-[10px] text-[#8b7565]">
-                            SKU: {item.sku}
-                          </p>
-                        )}
+                        
 
                         <div className="mt-1 flex items-center justify-between gap-2">
                           <span className="text-xs text-[#8b7565]">
@@ -3588,7 +3402,7 @@ const CheckoutPage = () => {
                     </>
                   ) : (
                     <>
-                      Place Order
+                      {paymentMethod === "cod" ? "Place Order" : "Pay securely"}
                       <FiChevronRight />
                     </>
                   )}

@@ -634,11 +634,7 @@ const CartPage = () => {
                               </p>
                             )}
 
-                            {sku && (
-                              <p className="mt-1 text-[11px] font-medium tracking-wide text-gray-400">
-                                SKU: {sku}
-                              </p>
-                            )}
+                            
 
                           </div>
 
@@ -687,9 +683,7 @@ const CartPage = () => {
                               <FiMinus size={14} />
                             </button>
 
-                            <span className="flex h-9 min-w-11 items-center justify-center border-x border-[#e4dbcf] bg-white text-sm font-bold">
-                              {quantity}
-                            </span>
+                            <input key={`${sku}-${quantity}`} aria-label="Quantity" type="number" min="1" max={11} step="1" defaultValue={quantity} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>0){changeQuantity(item,n);if(n>10)e.target.value=quantity;}else{e.target.value=quantity;}}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();}} className="h-9 w-16 border-x border-[#e4dbcf] bg-white text-center text-sm font-bold"/>
 
                             <button
                               type="button"

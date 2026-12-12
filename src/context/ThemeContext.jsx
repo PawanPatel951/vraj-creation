@@ -9,8 +9,7 @@ const ThemeContext = createContext(null);
 
 export const ThemeProvider = ({ children }) => {
   const [darkMode, setDarkMode] = useState(() => {
-    let savedTheme;
-    try { savedTheme = localStorage.getItem("vraj-theme"); } catch {}
+    const savedTheme = localStorage.getItem("vraj-theme");
 
     if (savedTheme === "dark") {
       return true;
@@ -31,11 +30,11 @@ export const ThemeProvider = ({ children }) => {
     if (darkMode) {
       root.classList.add("dark");
       root.setAttribute("data-theme", "dark");
-      try { localStorage.setItem("vraj-theme", "dark"); } catch {}
+      localStorage.setItem("vraj-theme", "dark");
     } else {
       root.classList.remove("dark");
       root.setAttribute("data-theme", "light");
-      try { localStorage.setItem("vraj-theme", "light"); } catch {}
+      localStorage.setItem("vraj-theme", "light");
     }
   }, [darkMode]);
 

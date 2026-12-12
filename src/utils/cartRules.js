@@ -1,0 +1,6 @@
+export const MAX_QUANTITY=10;
+export const skuOf=p=>String(p?.sku||p?.SKU||p?.productSku||'').trim().toUpperCase();
+export const priceOf=p=>{const v=p?.sellingPrice??p?.price;return v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;};
+export function cartItem(p,quantity){return {sku:skuOf(p),name:p.name||'Handcrafted Product',image:p.image||'',category:p.category||'',subcategory:p.subcategory||'',description:p.description||'',size:p.size||'',weightGrams:p.weightGrams,price:priceOf(p),sellingPrice:priceOf(p),quantity};}
+export function normalizeCart(items){const map=new Map();for(const p of Array.isArray(items)?items:[]){const sku=skuOf(p);if(!sku||priceOf(p)===null)continue;const q=Math.max(1,Math.floor(Number(p.quantity)||1));map.set(sku,cartItem(p,Math.min(MAX_QUANTITY,q+(map.get(sku)?.quantity||0))));}return [...map.values()];}
+export function bulkUrl(product,quantity){const message=`Hello Vraj Creation, I would like to place a bulk order.\nProduct: ${product.name||'Handcrafted Product'}\nQuantity: ${quantity}\nPlease confirm pricing, availability and delivery details.`;return `https://wa.me/919785852096?text=${encodeURIComponent(message)}`;}

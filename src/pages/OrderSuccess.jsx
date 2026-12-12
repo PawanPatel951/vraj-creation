@@ -10,8 +10,9 @@ import {
 
 const OrderSuccess = () => {
   const [orderNumber, setOrderNumber] =
-    useState("VRAJ-ORDER");
+    useState("");
 
+  const [payment, setPayment] = useState(null);
   const [loading, setLoading] =
     useState(true);
 
@@ -30,6 +31,7 @@ const OrderSuccess = () => {
       if (savedOrder) {
         const parsedOrder =
           JSON.parse(savedOrder);
+        setPayment(parsedOrder.payment || null);
 
         const id =
           parsedOrder?.orderNumber ||
@@ -58,11 +60,12 @@ const OrderSuccess = () => {
       setTimeout(() => {
         setSuccess(true);
       }, 150);
-    }, 1800);
+    }, 0);
 
     return () => clearTimeout(timer);
   }, []);
 
+  if (!loading && !orderNumber) return <main className="p-12 text-center"><h1>No confirmed order found</h1><Link to="/">Return home</Link></main>;
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-orange-50 via-white to-amber-50 px-4 py-8 text-gray-900 sm:px-6">
 
@@ -86,6 +89,7 @@ const OrderSuccess = () => {
             LOADING SCREEN
         =================================================== */}
 
+        {payment && !loading && <p className="mb-3 rounded-xl bg-white p-3 text-sm font-semibold">{payment.status === "paid" ? "Online payment verified · Paid" : "Cash on Delivery · Payment due on delivery"}</p>}
         {loading && (
           <div className="flex min-h-[560px] w-full flex-col items-center justify-center">
 

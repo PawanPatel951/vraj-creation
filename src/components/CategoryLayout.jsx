@@ -130,9 +130,25 @@ export default function CategoryLayout({
     keywords,
   ]);
 
+  console.log(
+    "CATEGORY PAGE:",
+    title
+  );
 
+  console.log(
+    "LIVE PRODUCTS:",
+    liveProducts
+  );
 
+  console.log(
+    "CUSTOM PRODUCTS:",
+    customProducts
+  );
 
+  console.log(
+    "MATCHED PRODUCTS:",
+    matchedProducts
+  );
 
   return (
     <div

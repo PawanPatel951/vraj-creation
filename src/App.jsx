@@ -26,14 +26,11 @@ import ReviewSlider from "./components/ReviewSlider";
 import ContactSection from "./components/ContactSection";
 import Footer from "./components/Footer";
 import CategoriesSection from "./components/CategoriesSection";
-import SEO from "./components/SEO";
 import SpinAndWin from "./components/SpinAndWin";
 
 // ==============================
 // LAZY PAGES
 // ==============================
-
-const ProductDetail = lazy(() => import("./pages/ProductDetail"));
 const SheetsAdmin = lazy(() => import("./pages/SheetsAdmin"));
 
 const AboutPage = lazy(() =>
@@ -161,7 +158,7 @@ export default function App() {
   // ==============================
   useEffect(() => {
     AOS.init({
-      duration: 250,
+      duration: 600,
       easing: "ease-out-cubic",
       once: true,
       offset: 50,
@@ -227,7 +224,6 @@ export default function App() {
 
       <Suspense fallback={<PageLoader />}>
 
-        <SEO />
         <Routes>
 
           {/* ==========================================
@@ -315,7 +311,6 @@ export default function App() {
               UNKNOWN ROUTES
           ========================================== */}
 
-          <Route path="/product/:sku/:slug?" element={<ProductDetail />} />
           <Route path="/admin/*" element={<SheetsAdmin />} />
 
           <Route

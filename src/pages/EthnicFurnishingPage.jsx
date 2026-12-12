@@ -6,7 +6,6 @@ export default function EthnicFurnishingPage() {
     products,
     loading,
     error,
-    refreshProducts,
   } = useProducts();
 
   // =====================================================
@@ -54,7 +53,6 @@ export default function EthnicFurnishingPage() {
           <p className="text-sm opacity-70">
             {error}
           </p>
-              <button type="button" onClick={() => refreshProducts(true)} className="mt-4 rounded-lg bg-[#8f3424] px-5 py-2 text-sm font-semibold text-white">Retry products</button>
         </div>
       </section>
     );
@@ -99,6 +97,10 @@ export default function EthnicFurnishingPage() {
   // DEBUG
   // =====================================================
 
+  console.log(
+    "ETHNIC HOME FURNISHING - FILTERED PRODUCTS:",
+    ethnicFurnishingProducts
+  );
 
   // =====================================================
   // PAGE

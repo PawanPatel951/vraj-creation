@@ -11,7 +11,6 @@ export default function HomeDecorPage() {
     products,
     loading,
     error,
-    refreshProducts,
   } = useProducts();
 
   if (loading) {
@@ -103,7 +102,6 @@ export default function HomeDecorPage() {
           >
             {error}
           </p>
-              <button type="button" onClick={() => refreshProducts(true)} className="mt-4 rounded-lg bg-[#8f3424] px-5 py-2 text-sm font-semibold text-white">Retry products</button>
         </div>
       </section>
     );
@@ -125,7 +123,15 @@ export default function HomeDecorPage() {
     }
   );
 
+  console.log(
+    "HOME DECOR - ALL LIVE PRODUCTS:",
+    liveProducts
+  );
 
+  console.log(
+    "HOME DECOR - ONLY HOME DECOR PRODUCTS:",
+    homeDecorProducts
+  );
 
   return (
     <CategoryLayout

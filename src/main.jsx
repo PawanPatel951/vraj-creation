@@ -1,7 +1,9 @@
-import { StrictMode, useLayoutEffect } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import AOS from "aos";
 
+import "aos/dist/aos.css";
 import "./index.css";
 
 import App from "./App.jsx";
@@ -15,17 +17,16 @@ import { ProductProvider } from "./context/ProductContext.jsx";
 // AOS INITIALIZATION
 // =====================================================
 
+AOS.init({
+  duration: 900,
+  once: true,
+  offset: 80,
+  easing: "ease-out-cubic",
+});
+
 // =====================================================
 // APP RENDER
 // =====================================================
-
-function StartupReady() {
-  useLayoutEffect(() => {
-    clearTimeout(window.__vrajBootTimer);
-    document.documentElement.classList.remove("vraj-booting", "vraj-boot-failed");
-  }, []);
-  return null;
-}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
@@ -35,7 +36,6 @@ createRoot(document.getElementById("root")).render(
           <ProductProvider>
             <CartProvider>
               <App />
-              <StartupReady />
             </CartProvider>
           </ProductProvider>
         </DiscountProvider>

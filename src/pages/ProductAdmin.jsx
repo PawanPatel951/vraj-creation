@@ -204,27 +204,6 @@ const ProductAdmin = () => {
         product?.status !== "inactive"
     ).length;
 
-  const totalStock =
-    products.reduce(
-      (total, product) =>
-        total +
-        Number(product?.stock || 0),
-      0
-    );
-
-  const lowStock =
-    products.filter((product) => {
-      const stock = Number(
-        product?.stock || 0
-      );
-
-      const minimumStock = Number(
-        product?.minimumStock ?? 5
-      );
-
-      return stock <= minimumStock;
-    }).length;
-
   const deleteProduct = async (id) => {
     if (!id || deletingId) {
       return;
@@ -296,9 +275,7 @@ const ProductAdmin = () => {
   };
 
   const getStatus = (product) => {
-    const stock = Number(
-      product?.stock || 0
-    );
+
 
     if (
       product?.status ===
@@ -308,28 +285,6 @@ const ProductAdmin = () => {
         text: "Inactive",
         className:
           "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
-      };
-    }
-
-    if (stock <= 0) {
-      return {
-        text: "Out of Stock",
-        className:
-          "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
-      };
-    }
-
-    const minimumStock = Number(
-      product?.minimumStock ?? 5
-    );
-
-    if (
-      stock <= minimumStock
-    ) {
-      return {
-        text: "Low Stock",
-        className:
-          "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
       };
     }
 
@@ -363,15 +318,6 @@ const ProductAdmin = () => {
         "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400",
       glowClass:
         "bg-green-500/10",
-    },
-    {
-      title: "Low Stock",
-      value: lowStock,
-      icon: FiAlertCircle,
-      iconClass:
-        "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
-      glowClass:
-        "bg-amber-500/10",
     },
   ];
 
@@ -621,7 +567,7 @@ const ProductAdmin = () => {
                 dark:text-gray-400
               "
             >
-              Manage your products, stock and pricing.
+              Manage your products and pricing.
             </p>
           </div>
 
@@ -1030,14 +976,7 @@ const ProductAdmin = () => {
               products
             </span>
 
-            {totalStock > 0 && (
-              <span className="hidden sm:block">
-                Total Stock:{" "}
-                <span className="font-semibold text-gray-700 dark:text-gray-200">
-                  {totalStock}
-                </span>
-              </span>
-            )}
+            
           </div>
         </div>
 
@@ -1131,7 +1070,7 @@ const ProductAdmin = () => {
                   text-gray-400
                 "
               >
-                Fetching your product inventory...
+                Fetching your products...
               </p>
 
               <div
@@ -1353,10 +1292,6 @@ const ProductAdmin = () => {
                       </th>
 
                       <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                        Stock
-                      </th>
-
-                      <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                         Status
                       </th>
 
@@ -1503,15 +1438,6 @@ const ProductAdmin = () => {
                               <span className="whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-white">
                                 {formatPrice(
                                   product?.sellingPrice
-                                )}
-                              </span>
-                            </td>
-
-                            <td className="px-4 py-4">
-                              <span className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                {Number(
-                                  product?.stock ||
-                                    0
                                 )}
                               </span>
                             </td>
@@ -1822,19 +1748,6 @@ const ProductAdmin = () => {
                           <p className="mt-1 text-xs font-semibold text-gray-900 dark:text-white">
                             {formatPrice(
                               product?.sellingPrice
-                            )}
-                          </p>
-                        </div>
-
-                        <div>
-                          <p className="text-[11px] text-gray-400">
-                            Stock
-                          </p>
-
-                          <p className="mt-1 text-xs font-semibold text-gray-900 dark:text-white">
-                            {Number(
-                              product?.stock ||
-                                0
                             )}
                           </p>
                         </div>

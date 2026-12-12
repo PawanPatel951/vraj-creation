@@ -45,8 +45,6 @@ const blankForm = {
   sizeUnit: "cm",
   description: "",
   sellingPrice: "",
-  stock: "",
-  minimumStock: "5",
   status: "active",
   image: "",
 };
@@ -321,9 +319,6 @@ export default function EditProduct({
           sellingPrice:
             product.sellingPrice ?? product.price ?? "",
 
-          stock: product.stock ?? "",
-          minimumStock: product.minimumStock ?? 5,
-
           status:
             product.status === "inactive"
               ? "inactive"
@@ -473,22 +468,6 @@ export default function EditProduct({
     }
 
     if (
-      form.stock === "" ||
-      !Number.isInteger(Number(form.stock)) ||
-      Number(form.stock) < 0
-    ) {
-      return "Please enter a valid stock quantity.";
-    }
-
-    if (
-      form.minimumStock === "" ||
-      !Number.isInteger(Number(form.minimumStock)) ||
-      Number(form.minimumStock) < 0
-    ) {
-      return "Please enter a valid minimum stock.";
-    }
-
-    if (
       form.image.trim() &&
       !getProductImage(form.image)
     ) {
@@ -551,13 +530,6 @@ export default function EditProduct({
       data.append(
         "sellingPrice",
         String(Number(form.sellingPrice))
-      );
-
-      data.append("stock", String(Number(form.stock)));
-
-      data.append(
-        "minimumStock",
-        String(Number(form.minimumStock))
       );
 
       data.append("status", form.status);
@@ -676,7 +648,7 @@ export default function EditProduct({
               </h2>
 
               <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
-                Manage product information and inventory
+                Manage product information and pricing
               </p>
             </div>
           </div>
@@ -1046,12 +1018,12 @@ export default function EditProduct({
                 )}
               </section>
 
-              {/* PRICE AND STOCK */}
+              {/* PRICE */}
 
               <section className={sectionClass}>
 
                 <h3 className="mb-5 text-lg font-semibold">
-                  Price & Inventory
+                  Pricing
                 </h3>
 
                 <div className="grid gap-4 sm:grid-cols-3">
@@ -1070,41 +1042,6 @@ export default function EditProduct({
                       min="0"
                       step="0.01"
                       required
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="product-stock" className={labelClass}>
-                      Stock Quantity *
-                    </label>
-
-                    <input
-                      id="product-stock"
-                      type="number"
-                      name="stock"
-                      value={form.stock}
-                      onChange={handleChange}
-                      min="0"
-                      step="1"
-                      required
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="product-min-stock" className={labelClass}>
-                      Minimum Stock
-                    </label>
-
-                    <input
-                      id="product-min-stock"
-                      type="number"
-                      name="minimumStock"
-                      value={form.minimumStock}
-                      onChange={handleChange}
-                      min="0"
-                      step="1"
                       className={inputClass}
                     />
                   </div>
