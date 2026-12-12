@@ -1314,31 +1314,6 @@ const CheckoutPage = () => {
           };
 
         // ==============================================
-        // DEBUG
-        // ==============================================
-
-        console.log(
-          "===================================="
-        );
-
-        console.log(
-          "SHIPPING REQUEST"
-        );
-
-        console.log(
-          shippingPayload
-        );
-
-        console.log(
-          "Shipping items:",
-          shippingItems
-        );
-
-        console.log(
-          "===================================="
-        );
-
-        // ==============================================
         // API
         // ==============================================
 
@@ -1348,10 +1323,7 @@ const CheckoutPage = () => {
         const data =
           await response.json();
 
-        console.log(
-          "SHIPPING RESPONSE:",
-          data
-        );
+
 
         // ==============================================
         // ERROR
@@ -3096,7 +3068,7 @@ const CheckoutPage = () => {
                   </div>
                 </button>
 
-                {paymentMethod === "razorpay" && <div className="rounded-xl border border-[#eadbc8] bg-[#fffaf2] p-4 text-sm">UPI apps · Debit / Credit cards · UPI QR (where available). Complete your delivery details, then tap Pay securely. Your order is placed automatically after verified payment.</div>}
+                {paymentMethod === "razorpay" && <div className="rounded-xl border border-[#eadbc8] bg-[#fffaf2] p-4 text-sm">Pay with UPI, debit or credit card, or QR (where available). Your order is confirmed after payment verification.</div>}
 
               </div>
             </section>
@@ -3379,6 +3351,8 @@ const CheckoutPage = () => {
                     PLACE ORDER
                 ================================================= */}
 
+                {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+                {!isFormComplete && !placingOrder && <p className="mt-3 text-xs text-[#7b6759]">{validateForm() || "Please wait for shipping calculation."}</p>}
                 <button
                   type="button"
                   onClick={
@@ -3398,7 +3372,7 @@ const CheckoutPage = () => {
                   {placingOrder ? (
                     <>
                       <FiLoader className="animate-spin" />
-                      Placing Order...
+                      {paymentMethod === "razorpay" ? "Processing payment..." : "Placing Order..."}
                     </>
                   ) : (
                     <>
