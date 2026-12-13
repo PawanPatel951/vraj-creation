@@ -17,11 +17,33 @@ export default function SheetsAdmin(){
  const [category,setCategory]=useState(''),[orderFilter,setOrderFilter]=useState(''),[payFilter,setPayFilter]=useState('');
  const [drawer,setDrawer]=useState(false);
  const tab=location.pathname.includes('/spin')?'spin':location.pathname.includes('/products')?'products':location.pathname.includes('/orders')?'orders':'dashboard';
- async function request(action,payload={},auth=token){const response=await sheetRequest(action,{...payload,token:auth});const result=await response.json();if(!result.success){if(result.message?.includes('session expired')){sessionStorage.removeItem('vrajSheetsAdmin');setToken('');setData({products:[],orders:[]});}throw new Error(result.message||'Request failed');}return result;}
+ async function request(action,payload={},auth=token){
+  const response=await sheetRequest(action,{...payload,token:auth});
+  let result;
+  try { result=await response.json(); } catch { throw new Error('Admin API returned an invalid response. Check the deployed Apps Script URL.'); }
+  if(!response.ok||result?.success!==true){
+   const message=String(result?.message||'Request failed');
+   if(message.includes('session expired')){sessionStorage.removeItem('vrajSheetsAdmin');setToken('');setData({products:[],orders:[]});}
+   if(action==='adminLogin'&&message==='Invalid credentials.') throw new Error('Invalid credentials. Check the saved admin email/password and the deployed API URL.');
+   throw new Error(message);
+  }
+  return result;
+ }
  async function run(fn){setBusy(true);setError('');setNotice('');try{await fn();}catch(e){setError(e.message);}finally{setBusy(false);}}
  async function load(auth=token){const r=await request('adminList',{},auth);setData(r);}
  useEffect(()=>{if(token)run(()=>load(token));},[token]);
- async function login(e){e.preventDefault();await run(async()=>{const r=await request('adminLogin',{email,password},'');sessionStorage.setItem('vrajSheetsAdmin',r.token);setPassword('');setToken(r.token);nav('/admin/dashboard');});}
+ async function login(e){
+  e.preventDefault();
+  if(busy)return;
+  await run(async()=>{
+   const loginEmail=email.trim().toLowerCase();
+   if(!loginEmail||!password)throw new Error('Enter your email and password.');
+   const r=await request('adminLogin',{email:loginEmail,password},'');
+   if(typeof r.token!=='string'||!r.token)throw new Error('Admin API did not return a valid session.');
+   sessionStorage.setItem('vrajSheetsAdmin',r.token);
+   setPassword('');setToken(r.token);nav('/admin/dashboard',{replace:true});
+  });
+ }
  async function logout(){try{await request('adminLogout');}catch{}finally{sessionStorage.removeItem('vrajSheetsAdmin');setToken('');setData({products:[],orders:[]});setSelected(null);setEditing(null);nav('/admin/login');}}
  const matches=x=>JSON.stringify(x).toLowerCase().includes(search.toLowerCase());
  const saveProduct=(e,file)=>{e.preventDefault();if(busy)return;run(async()=>{
@@ -42,7 +64,7 @@ export default function SheetsAdmin(){
   });
  };
  const saveOrder=e=>{e.preventDefault();run(async()=>{await request('adminUpdateOrder',{orderNumber:selected.orderNumber,status:selected.status,paymentStatus:selected.paymentStatus});setSelected(null);await load();setNotice('Order updated. Inventory and payment verification remain manual.');});};
- if(!token)return <div className="sa-login"><form className="sa-panel" onSubmit={login}><p className="sa-kicker">VRAJ CREATION</p><h1>Admin login</h1><p>Manage your store securely.</p>{error&&<p role="alert" className="sa-error">{error}</p>}<label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username"/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label><button disabled={busy}>{busy?'Signing in…':'Sign in'}</button><Link to="/">Back to website</Link></form></div>;
+ if(!token)return <div className="sa-login"><form className="sa-panel" onSubmit={login}><p className="sa-kicker">VRAJ CREATION</p><h1>Admin login</h1><p>Manage your store securely.</p>{error&&<p role="alert" className="sa-error">{error}</p>}<label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username"/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label><button disabled={busy}>{busy?'Signing in…':'Sign in'}</button><button type="button" className="secondary" disabled={busy} onClick={()=>run(async()=>{const url=import.meta.env.VITE_SHEETS_URL?.trim();if(!url)throw new Error('VITE_SHEETS_URL is missing.');const response=await sheetRequest('health');const health=await response.json();if(!response.ok||health?.success!==true)throw new Error('Backend health check failed.');setNotice('Connected backend: '+String(health.version||'unknown version')+' | '+url);})}>Check API connection</button>{notice&&<p role="status" className="sa-notice" style={{overflowWrap:'anywhere'}}>{notice}</p>}<Link to="/">Back to website</Link></form></div>;
  return <div className="sa-shell"><button type="button" className="sa-mobile-menu" aria-label="Toggle navigation" aria-expanded={drawer} onClick={()=>setDrawer(v=>!v)}>{drawer?<FiX/>:<FiMenu/>} Menu</button>{drawer&&<div className="sa-nav-overlay" onClick={()=>setDrawer(false)}/>}<aside className={drawer?'sa-drawer-open':''}><div className="sa-brand"><img src={logo} alt="Vraj Creation"/><div><b>Vraj Creation</b><small>Admin Panel</small></div></div>{['dashboard','products','orders','spin'].map(t=><Link key={t} className={tab===t?'active':''} to={'/admin/'+t} onClick={()=>{setDrawer(false);setSearch('');setCategory('');setOrderFilter('');setPayFilter('');setEditing(null);setSelected(null);}}>{t==='dashboard'?<FiHome/>:t==='products'?<FiPackage/>:t==='spin'?<FiGift/>:<FiShoppingBag/>}{t==='spin'?'Spin & Win':t[0].toUpperCase()+t.slice(1)}</Link>)}<Link to="/"><FiExternalLink/> View website</Link><button onClick={logout}><FiLogOut/> Sign out</button></aside><main><header><div><p className="sa-kicker">MANAGEMENT</p><h1>{tab==='spin'?'Spin & Win':tab[0].toUpperCase()+tab.slice(1)}</h1></div><button disabled={busy} onClick={()=>run(()=>load())}><FiRefreshCw/> Refresh</button></header>{busy&&<p role="status">Working…</p>}{error&&<p role="alert" className="sa-error">{error}</p>}{notice&&<p role="status" className="sa-notice">{notice}</p>}
  {tab==='spin'&&<SheetsSpinAdmin request={request}/>}
  {tab==='dashboard'&&<><div className="sa-hero"><img src={logo} alt=""/><p className="sa-kicker">VRAJ CREATION INDIA</p><h1>Welcome to your store</h1><p>Manage products, orders and payments in one place.</p></div><div className="sa-stats">{[['Products',data.products.length],['Active products',data.products.filter(p=>p.status==='active').length],['Orders',data.orders.length],['Pending orders',data.orders.filter(o=>o.status==='pending').length],['Paid revenue','₹'+data.orders.filter(o=>o.paymentStatus==='paid'&&o.status!=='cancelled').reduce((n,o)=>n+Number(o.finalAmount||0),0).toFixed(2)]].map(([label,n])=><div className="sa-panel" key={label}><p>{label}</p><h2>{n}</h2></div>)}</div><div className="sa-stats"><Link className="sa-panel sa-quick" to="/admin/products"><FiPackage/><h2>Manage products</h2><p>Images and pricing</p></Link><Link className="sa-panel sa-quick" to="/admin/products" onClick={()=>{setError('');setCreate(true);setEditing({...empty});}}><FiPlus/><h2>Add product</h2><p>Create a catalogue listing</p></Link><Link className="sa-panel sa-quick" to="/admin/orders"><FiShoppingBag/><h2>Manage orders</h2><p>Customer details and fulfilment</p></Link></div><div className="sa-panel"><h2>Recent orders</h2>{data.orders.slice(0,5).map(o=><div className="sa-recent" key={o.orderNumber}><span>{o.orderNumber} · {o.name}</span><b>₹{o.finalAmount}</b><span>{o.status}</span></div>)}{!data.orders.length&&<p>No orders yet.</p>}</div></>}
