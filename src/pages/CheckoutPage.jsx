@@ -20,7 +20,7 @@ import {
   FiX,
   FiExternalLink,
 } from "react-icons/fi";
-import { payWithRazorpay, hasPendingPayment, recoverPendingPayment } from "../services/razorpay";
+import { payWithRazorpay, hasPendingPayment, recoverPendingPayment, retryPendingPayment } from "../services/razorpay";
 
 import { useCart } from "../context/CartContext";
 import { useDiscount } from "../context/DiscountContext";
@@ -1822,11 +1822,27 @@ const CheckoutPage = () => {
   // PLACE ORDER
   // ===================================================
 
+  const finishRecoveredPayment = (result) => {
+    sessionStorage.setItem("vraj_order", JSON.stringify(result.order));
+    clearCart(); clearDiscount(); navigate("/order-success", {replace:true});
+  };
   const checkPreviousPayment = async () => {
     if (submitting.current) return;
-    submitting.current = true; setPlacingOrder(true); setError("");
-    try {const result = await recoverPendingPayment(); if (!result?.order) {setError("Payment not received yet. Complete the original details and tap Pay securely to resume.");return;} sessionStorage.setItem("vraj_order",JSON.stringify(result.order)); clearCart(); clearDiscount(); navigate("/order-success",{replace:true});}
-    catch(e){setError(e.message||"Unable to check payment status.");} finally{submitting.current=false;setPlacingOrder(false);}
+    submitting.current = true; setPlacingOrder(true); setError(""); setSuccessMessage("");
+    try {
+      const result = await recoverPendingPayment();
+      if (result?.order?.orderNumber) finishRecoveredPayment(result);
+      else if (result?.canResume) setSuccessMessage("Payment incomplete. Tap Retry Payment to reopen Razorpay.");
+      else setError("Payment status is unresolved. Do not pay again. Check status shortly or contact the store.");
+    } catch(e) {setError(e.message || "Unable to check payment status.");}
+    finally {submitting.current=false;setPlacingOrder(false);}
+  };
+  const retryPreviousPayment = async () => {
+    if (submitting.current) return;
+    submitting.current=true;setPlacingOrder(true);setError("");setSuccessMessage("");
+    try {const result=await retryPendingPayment();if(result?.order?.orderNumber)finishRecoveredPayment(result);}
+    catch(e){setError(e.message||"Unable to resume payment.");}
+    finally{submitting.current=false;setPlacingOrder(false);}
   };
   const placeOrder =
     async () => {
@@ -2497,8 +2513,9 @@ const CheckoutPage = () => {
             />
           </div>
 
-          {hasPendingPayment() && <button type="button" disabled={placingOrder} onClick={checkPreviousPayment} className="mb-4 rounded-xl border p-3">Check previous online payment</button>}
+          {hasPendingPayment() && <div className="mb-4 space-y-2 rounded-xl border border-[#eadbc8] p-3"><p className="text-sm font-semibold">Previous online checkout</p><button type="button" disabled={placingOrder} onClick={retryPreviousPayment} className="w-full rounded-xl bg-[#8f3424] p-3 text-sm font-semibold text-white disabled:opacity-50">Retry Payment</button><button type="button" disabled={placingOrder} onClick={checkPreviousPayment} className="w-full rounded-xl border p-3 text-sm font-semibold">Check Payment Status</button></div>}
           {error && <p role="alert" className="text-red-700">{error}</p>}
+          {successMessage && <p role="status">{successMessage}</p>}
           <h1 className="text-2xl font-bold">
             Your cart is empty
           </h1>
@@ -3024,7 +3041,7 @@ const CheckoutPage = () => {
                   </div>
                 </button>
 
-                {hasPendingPayment() && <button type="button" disabled={placingOrder} onClick={checkPreviousPayment} className="w-full rounded-xl border p-3 text-sm font-semibold">Check previous online payment</button>}
+                {hasPendingPayment() && <div className="mb-4 space-y-2 rounded-xl border border-[#eadbc8] p-3"><p className="text-sm font-semibold">Previous online checkout</p><button type="button" disabled={placingOrder} onClick={retryPreviousPayment} className="w-full rounded-xl bg-[#8f3424] p-3 text-sm font-semibold text-white disabled:opacity-50">Retry Payment</button><button type="button" disabled={placingOrder} onClick={checkPreviousPayment} className="w-full rounded-xl border p-3 text-sm font-semibold">Check Payment Status</button></div>}
                 {/* UPI */}
 
                 <button
