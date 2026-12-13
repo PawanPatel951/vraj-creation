@@ -1832,7 +1832,7 @@ const CheckoutPage = () => {
     try {
       const result = await recoverPendingPayment();
       if (result?.order?.orderNumber) finishRecoveredPayment(result);
-      else if (result?.canResume) setSuccessMessage("Payment incomplete. Tap Retry Payment to reopen Razorpay.");
+      else if (result?.canResume) setError("Payment incomplete. Tap Retry Payment to reopen Razorpay.");
       else setError("Payment status is unresolved. Do not pay again. Check status shortly or contact the store.");
     } catch(e) {setError(e.message || "Unable to check payment status.");}
     finally {submitting.current=false;setPlacingOrder(false);}
@@ -2514,7 +2514,7 @@ const CheckoutPage = () => {
           </div>
 
           {hasPendingPayment() && <div className="mb-4 space-y-2 rounded-xl border border-[#eadbc8] p-3"><p className="text-sm font-semibold">Previous online checkout</p><button type="button" disabled={placingOrder} onClick={retryPreviousPayment} className="w-full rounded-xl bg-[#8f3424] p-3 text-sm font-semibold text-white disabled:opacity-50">Retry Payment</button><button type="button" disabled={placingOrder} onClick={checkPreviousPayment} className="w-full rounded-xl border p-3 text-sm font-semibold">Check Payment Status</button></div>}
-          {error && <p role="alert" className="text-red-700">{error}</p>}
+          {error && <CheckoutErrorPopup message={error} onClose={() => setError("")} />}
           {successMessage && <p role="status">{successMessage}</p>}
           <h1 className="text-2xl font-bold">
             Your cart is empty
@@ -2595,15 +2595,7 @@ const CheckoutPage = () => {
             ERROR
         ================================================= */}
 
-        {error && (
-          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700">
-            <FiX className="mt-0.5 shrink-0" />
-
-            <span>
-              {error}
-            </span>
-          </div>
-        )}
+        {error && <CheckoutErrorPopup message={error} onClose={() => setError("")} />}
 
         {/* =================================================
             SUCCESS
@@ -3368,7 +3360,7 @@ const CheckoutPage = () => {
                     PLACE ORDER
                 ================================================= */}
 
-                {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+                
                 {!isFormComplete && !placingOrder && <p className="mt-3 text-xs text-[#7b6759]">{validateForm() || "Please wait for shipping calculation."}</p>}
                 <button
                   type="button"
@@ -3415,5 +3407,47 @@ const CheckoutPage = () => {
     </div>
   );
 };
+
+
+// Shared error modal for normal and empty-cart checkout screens.
+function CheckoutErrorPopup({ message, onClose }) {
+  const closeRef = useRef(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const handleKey = (event) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "Tab") {
+        const buttons = closeRef.current?.closest('[role="alertdialog"]')?.querySelectorAll('button');
+        if (!buttons?.length) return;
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", handleKey);
+      previous?.focus?.();
+    };
+  }, []);
+  const paymentAlert = /payment|razorpay|pending checkout|checkout session/i.test(message);
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="checkout-alert-title" aria-describedby="checkout-alert-message" className="relative max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-6 text-center shadow-2xl">
+        <button ref={closeRef} type="button" aria-label="Close popup" onClick={onClose} className="absolute right-4 top-4 rounded-full bg-red-50 p-2 text-red-600 hover:bg-red-100"><FiX size={20} /></button>
+        <div aria-hidden="true" className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-red-100">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-red-600 text-red-600"><FiX size={32} /></div>
+        </div>
+        <h2 id="checkout-alert-title" className="mb-3 text-xl font-bold text-red-600">{paymentAlert ? "Payment Alert" : "Checkout Alert"}</h2>
+        <p id="checkout-alert-message" className="mb-6 break-words text-sm leading-relaxed text-red-700">{message}</p>
+        <button type="button" onClick={onClose} className="w-full rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700">OK, Understood</button>
+      </div>
+    </div>
+  );
+}
 
 export default CheckoutPage;
